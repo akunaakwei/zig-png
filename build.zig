@@ -5,6 +5,7 @@ pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{});
 
     const linkage = b.option(std.builtin.LinkMode, "linkage", "Linkage type for the library") orelse .static;
+    const png_prefix = b.option([]const u8, "PNG_PREFIX", "PNG_PREFIX");
     const have_dlfcn_h = b.option(bool, "HAVE_DLFCN_H", "HAVE_DLFCN_H") orelse true;
     const have_feenableexcept = b.option(bool, "HAVE_FEENABLEEXCEPT", "HAVE_FEENABLEEXCEPT");
     const have_inttypes_h = b.option(bool, "HAVE_INTTYPES_H", "HAVE_INTTYPES_H") orelse true;
@@ -115,12 +116,42 @@ pub fn build(b: *std.Build) void {
         .flags = &flags,
         .src_dir = png_dep.path("."),
         .config_h = config_h,
+        .png_prefix = png_prefix,
         .input = pnglibconf_c,
         .awk = mawk,
         .z = z,
     });
+
+    const prefix_out = generateOut(b, .{
+        .flags = &flags,
+        .src_dir = png_dep.path("."),
+        .config_h = config_h,
+        .png_prefix = png_prefix,
+        .input = png_dep.path("scripts/prefix.c"),
+        .awk = mawk,
+        .z = z,
+    });
     const pnglibconf_h = generatePnglibconfH(b, .{
+        .src_dir = png_dep.path("."),
+        .png_prefix = png_prefix,
         .pnglibconf_out = pnglibconf_out,
+        .prefix_out = prefix_out,
+        .awk = mawk,
+    });
+    const intprefix_out = generateOut(b, .{
+        .flags = &flags,
+        .src_dir = png_dep.path("."),
+        .config_h = config_h,
+        .png_prefix = png_prefix,
+        .input = png_dep.path("scripts/intprefix.c"),
+        .awk = mawk,
+        .z = z,
+    });
+    const pngprefix_h = generatePngprefixH(b, .{
+        .src_dir = png_dep.path("."),
+        .png_prefix = png_prefix,
+        .intprefix_out = intprefix_out,
+        .awk = mawk,
     });
 
     const png = b.addLibrary(.{
@@ -134,6 +165,7 @@ pub fn build(b: *std.Build) void {
     });
     png.linkLibrary(z);
     png.addConfigHeader(config_h);
+    png.addConfigHeader(pngprefix_h);
     png.addConfigHeader(pnglibconf_h);
     png.root_module.addCMacro("HAVE_CONFIG_H", "");
     if (target.result.os.tag == .windows) {
@@ -237,13 +269,64 @@ fn generatePnglibconfC(
 fn generatePnglibconfH(
     b: *std.Build,
     options: struct {
+        src_dir: std.Build.LazyPath,
+        png_prefix: ?[]const u8,
         pnglibconf_out: std.Build.LazyPath,
+        prefix_out: std.Build.LazyPath,
+        awk: *std.Build.Step.Compile,
     },
 ) *std.Build.Step.ConfigHeader {
-    return b.addConfigHeader(.{
-        .style = .{ .autoconf_undef = options.pnglibconf_out },
-        .include_path = "pnglibconf.h",
-    }, .{});
+    if (options.png_prefix) |png_prefix| {
+        const cmd = b.addRunArtifact(options.awk);
+        cmd.setName("generate pnglibconf.h");
+        cmd.expectExitCode(0);
+        cmd.addArg(b.fmt("s==0 && NR>1{{print prev}} s==0{{prev=$0}} s==1{{print \"#define\", $1, \"{s}\" $1}} s==2{{print \"#define {s}png_\" $1, \"PNG_\" $1}} END{{print prev}}", .{ png_prefix, png_prefix }));
+        cmd.addArg("s=0");
+        cmd.addFileArg(options.pnglibconf_out);
+        cmd.addArg("s=1");
+        cmd.addFileArg(options.prefix_out);
+        cmd.addArg("s=2");
+        cmd.addFileArg(options.src_dir.path(b, "scripts/macro.lst"));
+        const pnglibconf_tf8 = cmd.captureStdOut();
+        return b.addConfigHeader(.{
+            .style = .{ .autoconf_undef = pnglibconf_tf8 },
+            .include_path = "pnglibconf.h",
+        }, .{});
+    } else {
+        return b.addConfigHeader(.{
+            .style = .{ .autoconf_undef = options.pnglibconf_out },
+            .include_path = "pnglibconf.h",
+        }, .{});
+    }
+}
+
+fn generatePngprefixH(
+    b: *std.Build,
+    options: struct {
+        src_dir: std.Build.LazyPath,
+        png_prefix: ?[]const u8,
+        intprefix_out: std.Build.LazyPath,
+        awk: *std.Build.Step.Compile,
+    },
+) *std.Build.Step.ConfigHeader {
+    if (options.png_prefix) |png_prefix| {
+        const cmd = b.addRunArtifact(options.awk);
+        cmd.stdio = .{ .check = .empty };
+        cmd.addArg(b.fmt("{{print \"#define\", $1, \"{s}\" $1}}", .{png_prefix}));
+        cmd.addFileArg(options.intprefix_out);
+        const pngprefix_tf1 = cmd.captureStdOut();
+        return b.addConfigHeader(.{
+            .style = .{ .autoconf_undef = pngprefix_tf1 },
+            .include_path = "pngprefix.h",
+        }, .{});
+    } else {
+        const wf = b.addWriteFiles();
+        const pngprefix_tf1 = wf.add("pngprefix.tf1", "/* No libpng symbol prefix configured. */");
+        return b.addConfigHeader(.{
+            .style = .{ .autoconf_undef = pngprefix_tf1 },
+            .include_path = "pngprefix.h",
+        }, .{});
+    }
 }
 
 fn generateOut(
@@ -252,6 +335,7 @@ fn generateOut(
         flags: []const []const u8,
         src_dir: std.Build.LazyPath,
         config_h: ?*std.Build.Step.ConfigHeader,
+        png_prefix: ?[]const u8 = null,
         input: std.Build.LazyPath,
         awk: *std.Build.Step.Compile,
         z: *std.Build.Step.Compile,
@@ -274,6 +358,9 @@ fn generateOut(
     cc_cmd.addArg(b.fmt("-DPNGLIB_VERSION={s}", .{"1.6.50"}));
     cc_cmd.addArg("-DPNG_NO_USE_READ_MACROS");
     cc_cmd.addArg("-DPNG_BUILDING_SYMBOL_TABLE");
+    if (options.png_prefix) |png_prefix| {
+        cc_cmd.addArg(b.fmt("-DPNG_PREFIX={s}", .{png_prefix}));
+    }
     cc_cmd.addArg("-x");
     cc_cmd.addArg("c");
     cc_cmd.addFileArg(options.input);

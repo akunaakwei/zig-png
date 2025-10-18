@@ -199,6 +199,9 @@ pub fn build(b: *std.Build) void {
             .flags = &flags,
         });
     }
+    png.installHeader(png_dep.path("png.h"), "png.h");
+    png.installHeader(png_dep.path("pngconf.h"), "pngconf.h");
+    png.installConfigHeader(pnglibconf_h);
 
     b.installArtifact(png);
 }

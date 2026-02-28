@@ -1,11 +1,11 @@
 .{
     .name = .png,
-    .version = "1.6.50",
+    .version = "1.6.55",
     .minimum_zig_version = "0.15.1",
     .dependencies = .{
         .png = .{
-            .url = "https://github.com/pnggroup/libpng/archive/refs/tags/v1.6.50.tar.gz",
-            .hash = "N-V-__8AAGrVXwC00HYe0ep6gbt70MXihr_woI0886_w8tD8",
+            .url = "https://github.com/pnggroup/libpng/archive/refs/tags/v1.6.55.tar.gz",
+            .hash = "N-V-__8AAKYYYAB-0nN4xAj-pwthHbfArVwRJ3RNVrS899TN",
         },
         .z = .{
             .url = "https://github.com/akunaakwei/zig-z/archive/90f9f5b5892f248426f86ec87d2ad210017b4fbb.tar.gz",

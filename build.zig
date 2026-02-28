@@ -23,10 +23,10 @@ pub fn build(b: *std.Build) void {
     const package = b.option([]const u8, "PACKAGE", "PACKAGE") orelse "libpng";
     const package_bugreport = b.option([]const u8, "PACKAGE_BUGREPORT", "PACKAGE_BUGREPORT") orelse "png-mng-implement@lists.sourceforge.net";
     const package_name = b.option([]const u8, "PACKAGE_NAME", "PACKAGE_NAME") orelse "libpng";
-    const package_string = b.option([]const u8, "PACKAGE_STRING", "PACKAGE_STRING") orelse "libpng 1.6.50";
+    const package_string = b.option([]const u8, "PACKAGE_STRING", "PACKAGE_STRING") orelse "libpng 1.6.55";
     const package_tarname = b.option([]const u8, "PACKAGE_TARNAME", "PACKAGE_TARNAME") orelse "libpng";
     const package_url = b.option([]const u8, "PACKAGE_URL", "PACKAGE_URL") orelse "";
-    const package_version = b.option([]const u8, "PACKAGE_VERSION", "PACKAGE_VERSION") orelse "1.6.50";
+    const package_version = b.option([]const u8, "PACKAGE_VERSION", "PACKAGE_VERSION") orelse "1.6.55";
     const png_arm_neon_api_supported = b.option(bool, "PNG_ARM_NEON_API_SUPPORTED", "PNG_ARM_NEON_API_SUPPORTED") orelse target.result.cpu.arch.isArm() or target.result.cpu.arch.isAARCH64();
     const png_arm_neon_check_supported = b.option(bool, "PNG_ARM_NEON_CHECK_SUPPORTED", "PNG_ARM_NEON_CHECK_SUPPORTED");
     const png_arm_neon_opt = b.option(u8, "PNG_ARM_NEON_OPT", "PNG_ARM_NEON_OPT") orelse if (target.result.cpu.arch.isArm() or target.result.cpu.arch.isAARCH64()) @as(u8, 2) else 0;
@@ -44,7 +44,7 @@ pub fn build(b: *std.Build) void {
     const png_riscv_rvv_opt = b.option(u8, "PNG_RISCV_RVV_OPT", "PNG_RISCV_RVV_OPT") orelse if (target.result.cpu.arch.isRISCV()) @as(u8, 2) else 0;
     const stdc_headers = b.option(bool, "STDC_HEADERS", "STDC_HEADERS") orelse true;
     const tm_in_sys_time = b.option(bool, "TM_IN_SYS_TIME", "TM_IN_SYS_TIME");
-    const version = b.option([]const u8, "VERSION", "VERSION") orelse "1.6.50";
+    const version = b.option([]const u8, "VERSION", "VERSION") orelse "1.6.55";
     const restrict = b.option([]const u8, "restrict", "restrict");
 
     const png_dep = b.dependency("png", .{});
@@ -274,7 +274,7 @@ fn generateOut(
     }
 
     cc_cmd.addArg(b.fmt("-DPNGLIB_LIBNAME=PNG{d}{d}_0", .{ 1, 6 }));
-    cc_cmd.addArg(b.fmt("-DPNGLIB_VERSION={s}", .{"1.6.50"}));
+    cc_cmd.addArg(b.fmt("-DPNGLIB_VERSION={s}", .{"1.6.55"}));
     cc_cmd.addArg("-DPNG_NO_USE_READ_MACROS");
     cc_cmd.addArg("-DPNG_BUILDING_SYMBOL_TABLE");
     cc_cmd.addArg("-x");

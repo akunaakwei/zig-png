@@ -49,11 +49,11 @@ pub fn build(b: *std.Build) void {
 
     const png_dep = b.dependency("png", .{});
 
-    const z_dep = b.dependency("z", .{
+    const z_dep = b.dependency("zlib_ng", .{
         .target = target,
         .optimize = optimize,
     });
-    const z = z_dep.artifact("z");
+    const z = z_dep.artifact("zlib-ng");
 
     const mawk_dep = b.dependency("mawk", .{
         .target = b.graph.host,
@@ -123,30 +123,26 @@ pub fn build(b: *std.Build) void {
         .pnglibconf_out = pnglibconf_out,
     });
 
-    const png = b.addLibrary(.{
-        .name = "png",
-        .root_module = b.createModule(.{
-            .target = target,
-            .optimize = optimize,
-            .link_libc = true,
-        }),
-        .linkage = linkage,
+    const png_mod = b.createModule(.{
+        .target = target,
+        .optimize = optimize,
+        .link_libc = true,
     });
-    png.linkLibrary(z);
-    png.addConfigHeader(config_h);
-    png.addConfigHeader(pnglibconf_h);
-    png.root_module.addCMacro("HAVE_CONFIG_H", "");
+    png_mod.linkLibrary(z);
+    png_mod.addConfigHeader(config_h);
+    png_mod.addConfigHeader(pnglibconf_h);
+    png_mod.addCMacro("HAVE_CONFIG_H", "");
     if (target.result.os.tag == .windows) {
-        png.root_module.addCMacro("_CRT_NONSTDC_NO_DEPRECATE", "");
-        png.root_module.addCMacro("_CRT_SECURE_NO_DEPRECATE", "");
+        png_mod.addCMacro("_CRT_NONSTDC_NO_DEPRECATE", "");
+        png_mod.addCMacro("_CRT_SECURE_NO_DEPRECATE", "");
     }
-    png.addCSourceFiles(.{
+    png_mod.addCSourceFiles(.{
         .root = png_dep.path(""),
         .files = &lib_sources,
         .flags = &flags,
     });
     if (png_arm_neon_opt > 0) {
-        png.addCSourceFiles(.{
+        png_mod.addCSourceFiles(.{
             .root = png_dep.path("arm"),
             .files = &.{
                 "arm_init.c",
@@ -157,7 +153,7 @@ pub fn build(b: *std.Build) void {
         });
     }
     if (png_powerpc_vsx_opt > 0) {
-        png.addCSourceFiles(.{
+        png_mod.addCSourceFiles(.{
             .root = png_dep.path("powerpc"),
             .files = &.{
                 "powerpc_init.c",
@@ -168,7 +164,7 @@ pub fn build(b: *std.Build) void {
     }
 
     if (png_intel_sse_opt > 0) {
-        png.addCSourceFiles(.{
+        png_mod.addCSourceFiles(.{
             .root = png_dep.path("intel"),
             .files = &.{
                 "intel_init.c",
@@ -178,7 +174,7 @@ pub fn build(b: *std.Build) void {
         });
     }
     if (png_mips_mmi_opt > 0 or png_mips_msa_opt > 0) {
-        png.addCSourceFiles(.{
+        png_mod.addCSourceFiles(.{
             .root = png_dep.path("mips"),
             .files = &.{
                 "mips_init.c",
@@ -190,7 +186,7 @@ pub fn build(b: *std.Build) void {
     }
 
     if (png_loongarch_lsx_opt > 0) {
-        png.addCSourceFiles(.{
+        png_mod.addCSourceFiles(.{
             .root = png_dep.path("loongarch"),
             .files = &.{
                 "loongarch_lsx_init.c",
@@ -199,6 +195,11 @@ pub fn build(b: *std.Build) void {
             .flags = &flags,
         });
     }
+    const png = b.addLibrary(.{
+        .name = "png",
+        .root_module = png_mod,
+        .linkage = linkage,
+    });
     png.installHeader(png_dep.path("png.h"), "png.h");
     png.installHeader(png_dep.path("pngconf.h"), "pngconf.h");
     png.installConfigHeader(pnglibconf_h);
@@ -232,9 +233,9 @@ fn generatePnglibconfC(
     cmd2.addArg("-f");
     cmd2.addFileArg(options.src_dir.path(b, "scripts/options.awk"));
     cmd2.addArg("out=/dev/stdout");
-    cmd2.addFileArg(cmd1.captureStdOut());
+    cmd2.addFileArg(cmd1.captureStdOut(.{}));
 
-    return cmd2.captureStdOut();
+    return cmd2.captureStdOut(.{});
 }
 
 fn generatePnglibconfH(
@@ -286,8 +287,8 @@ fn generateOut(
     awk_cmd.addArg("-f");
     awk_cmd.addFileArg(options.src_dir.path(b, "scripts/dfn.awk"));
     awk_cmd.addArg("out=/dev/stdout");
-    awk_cmd.addFileArg(cc_cmd.captureStdOut());
-    return awk_cmd.captureStdOut();
+    awk_cmd.addFileArg(cc_cmd.captureStdOut(.{}));
+    return awk_cmd.captureStdOut(.{});
 }
 
 const lib_sources = .{

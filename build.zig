@@ -52,6 +52,8 @@ pub fn build(b: *std.Build) void {
     const z_dep = b.dependency("zlib_ng", .{
         .target = target,
         .optimize = optimize,
+        .ZLIB_COMPAT = true,
+        .ZLIB_SYMBOL_PREFIX = "zng_",
     });
     const z = z_dep.artifact("zlib-ng");
 

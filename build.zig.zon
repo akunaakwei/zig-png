@@ -4,8 +4,8 @@
     .minimum_zig_version = "0.16.0",
     .dependencies = .{
         .png = .{
-            .url = "https://github.com/pnggroup/libpng/archive/refs/tags/v1.6.55.tar.gz",
-            .hash = "N-V-__8AAKYYYAB-0nN4xAj-pwthHbfArVwRJ3RNVrS899TN",
+            .url = "https://github.com/pnggroup/libpng/archive/refs/tags/v1.6.58.tar.gz",
+            .hash = "N-V-__8AAJexYAClrDiJ2R-eT-rfMNK2Qd3--2FRhY7e5nvn",
         },
         .zlib_ng = .{
             .url = "https://github.com/akunaakwei/zig-zlib-ng/archive/c9442b5a498056d8321afa4994f485618bc1b726.tar.gz",
